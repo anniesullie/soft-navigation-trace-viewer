@@ -49,18 +49,14 @@
       .tooltip {
         display: none;
         z-index: 1000;
-        position: absolute;
-        top: 0;
-        left: 20px;
-        right: auto;
-        transform: translateY(var(--yposition));
+        position: fixed; /* Not clipped by the scrolling timeline. Placed by updatePosition(). */
         padding: 12px;
         border-radius: 10px;
         opacity: 1;
         color: black;
         border: 2px solid black;
         background-color: var(--color);
-        max-height: 400px;
+        max-height: min(400px, calc(100vh - 44px)); /* 44px: padding, border and 8px window margins */
         width: max-content;
         max-width: 400px;
         overflow-y: auto;
@@ -435,7 +431,6 @@
         shadowRoot.appendChild(filmstripTooltipTemplateContent.cloneNode(true));
         this.updateTooltip();
         this.updateColor();
-        this.updateYPosition();
       }
 
       set values(values) {
@@ -450,18 +445,35 @@
 
       set yposition(yposition) {
         this.#yposition = yposition;
-        this.updateYPosition();
       }
 
-      updateYPosition() {
+      // The element the tooltip describes: a paint rect wrapper or a timeline icon.
+      get anchor() {
+        return this.parentElement ?? this.getRootNode().host;
+      }
+
+      // Must be called while the tooltip is displayed, so that it can be measured.
+      updatePosition() {
+        const MARGIN = 8;
+        const tooltip = this.shadowRoot.querySelector('.tooltip');
+        const { width, height } = tooltip.getBoundingClientRect();
+        const anchor = this.anchor.getBoundingClientRect();
+        const maxLeft = document.documentElement.clientWidth - width - MARGIN;
+        const maxTop = window.innerHeight - height - MARGIN;
+
+        let left = anchor.left + 20;
+        if (left > maxLeft) {
+          // No room on the right: open to the left, so the tooltip doesn't cover its icon.
+          left = anchor.left + 4 - width;
+        }
+        let top = anchor.top;
         if (!this.#yposition || this.#yposition == 'center') {
-          this.style.setProperty('--yposition', '-50%')
+          top -= height / 2;
+        } else if (this.#yposition == 'bottom') {
+          top -= height;
         }
-        else if (this.#yposition == 'top') {
-          this.style.setProperty('--yposition', '0%');
-        } else {
-          this.style.setProperty('--yposition', '-100%');
-        }
+        tooltip.style.left = `${Math.max(MARGIN, Math.min(left, maxLeft))}px`;
+        tooltip.style.top = `${Math.max(MARGIN, Math.min(top, maxTop))}px`;
       }
 
       updateColor() {
@@ -477,6 +489,7 @@
         }
         if (hover) {
           this.shadowRoot.querySelector('.tooltip').classList.add('hover');
+          this.updatePosition();
         } else {
           this.shadowRoot.querySelector('.tooltip').classList.remove('hover');
         }
@@ -495,6 +508,7 @@
         }
         if (hoverSticky) {
           this.shadowRoot.querySelector('.tooltip').classList.add('hoverSticky');
+          this.updatePosition();
         } else {
           this.shadowRoot.querySelector('.tooltip').classList.remove('hoverSticky');
         }
