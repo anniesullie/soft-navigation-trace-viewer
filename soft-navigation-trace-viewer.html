@@ -707,16 +707,17 @@
         
         this.onMouseEnterIcon = () => this.shadowRoot.querySelector('filmstrip-tooltip').hover = true;
         this.onMouseLeaveIcon = () => this.shadowRoot.querySelector('filmstrip-tooltip').hover = false
-        this.onElemClick = () => this.shadowRoot.querySelector('filmstrip-tooltip').hoverSticky = !this.shadowRoot.querySelector('filmstrip-tooltip').hoverSticky;
+        this.onIconClick = () => this.shadowRoot.querySelector('filmstrip-tooltip').hoverSticky = !this.shadowRoot.querySelector('filmstrip-tooltip').hoverSticky;
         this.shadowRoot.querySelector('.icon').addEventListener('mouseenter', this.onMouseEnterIcon);
         this.shadowRoot.querySelector('.icon').addEventListener('mouseleave', this.onMouseLeaveIcon);
-        this.addEventListener('click', this.onElemClick);
+        // On the icon and not on the whole element, so that clicks in the tooltip don't unpin it.
+        this.shadowRoot.querySelector('.icon').addEventListener('click', this.onIconClick);
       }
 
       disconnectedCallback() {
-        this.removeEventListener('click', this.onElemClick);
-        this.shadowRoot.querySelector('icon').removeEventListener('mouseenter', this.onMouseEnterIcon);
-        this.shadowRoot.querySelector('icon').removeEventListener('mouseleave', this.onMouseLeaveIcon);
+        this.shadowRoot.querySelector('.icon').removeEventListener('click', this.onIconClick);
+        this.shadowRoot.querySelector('.icon').removeEventListener('mouseenter', this.onMouseEnterIcon);
+        this.shadowRoot.querySelector('.icon').removeEventListener('mouseleave', this.onMouseLeaveIcon);
       }
 
       set iconColor(iconColor) {
