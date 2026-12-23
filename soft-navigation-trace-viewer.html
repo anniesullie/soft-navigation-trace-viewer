@@ -63,7 +63,7 @@
         word-break: break-word;
       }
 
-      .tooltip.hover, .tooltip.hoverSticky, .tooltip:hover {
+      .tooltip.hover, .tooltip.hoverSticky {
         display: block;
       }
 
@@ -422,6 +422,25 @@
     const dropTargetTemplateContent = document.getElementById("drop-target-template").content;
 
     class FilmstripTooltip extends HTMLElement {
+      static #pinned = null;
+
+      static {
+        // pointerdown and not click: a text selection that starts in the tooltip and ends outside of it isn't an outside click.
+        document.addEventListener('pointerdown', (event) => {
+          const pinned = FilmstripTooltip.#pinned;
+          if (pinned && !event.composedPath().includes(pinned.anchor)) {
+            pinned.hoverSticky = false;
+          }
+        });
+        document.addEventListener('keydown', (event) => {
+          const pinned = FilmstripTooltip.#pinned;
+          if (pinned && event.key == 'Escape') {
+            pinned.hoverSticky = false;
+            pinned.hover = false;
+          }
+        });
+      }
+
       #color;
       #yposition;
       #values;
@@ -429,6 +448,9 @@
       connectedCallback() {
         const shadowRoot = this.attachShadow({ mode: "open" });
         shadowRoot.appendChild(filmstripTooltipTemplateContent.cloneNode(true));
+        const tooltip = shadowRoot.querySelector('.tooltip');
+        tooltip.addEventListener('mouseenter', () => this.hover = true);
+        tooltip.addEventListener('mouseleave', () => this.hover = false);
         this.updateTooltip();
         this.updateColor();
       }
@@ -507,10 +529,17 @@
           return;
         }
         if (hoverSticky) {
+          if (FilmstripTooltip.#pinned && FilmstripTooltip.#pinned != this) {
+            FilmstripTooltip.#pinned.hoverSticky = false;
+          }
+          FilmstripTooltip.#pinned = this;
           this.shadowRoot.querySelector('.tooltip').classList.add('hoverSticky');
           this.updatePosition();
         } else {
           this.shadowRoot.querySelector('.tooltip').classList.remove('hoverSticky');
+          if (FilmstripTooltip.#pinned == this) {
+            FilmstripTooltip.#pinned = null;
+          }
         }
       }
 
